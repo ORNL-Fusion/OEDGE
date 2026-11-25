@@ -2391,7 +2391,9 @@ c
                 ikorg = ik
                 irorg = ir
 c
-                write(6,*) ' debug: launch_one from div',id
+c                write(6,*) ' debug: launch_one from div (reflection)',
+c     >                         id,imp,r,z
+c
                 call LAUNCH_ONE (IMP,R,Z,RIZPOS,ZIZPOS,id,iwstart,
      >                   rc,ctem1,cist,sputy,
      >                   refSTRUK,mtcrefstruk,refMAIN,refEXIT,
@@ -9242,6 +9244,9 @@ c
 c
                  ikorg = ik
                  irorg = ir
+c
+c                 write(6,*) ' debug: launch_one from div'//
+c     >                      ' (recombination)',id,imp,r,z
 c
                  call LAUNCH_ONE (IMP,R,Z,RIZPOS,ZIZPOS,0,iwstart,
      >                   rc,temi,cist,sputy,

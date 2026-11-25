@@ -1158,7 +1158,9 @@ c
          ikorg = ik
          irorg = ir
 c     
-c         write(6,*) ' debug: launch_one from ion_parallel_transport',id
+c         write(6,*) ' debug: launch_one from ion_parallel_transport',id,
+c     >                        imp,r,z
+c
          call LAUNCH_ONE (IMP,R,Z,RIZPOS,ZIZPOS,id,iwstart,
      >        rc,ctem1,cist,sputy,
      >        refSTRUK,mtcrefstruk,refMAIN,refEXIT,

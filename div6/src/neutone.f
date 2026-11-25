@@ -114,12 +114,52 @@ C
       DATA FATE /'REACHED WALL',           'REACHED CENTRE',
      >           'TIME = TMAX',            'STRUCK TARGET',
      >           'IONISED TO 1',           'FAILED LAUNCH'/
+
 C
+c     Debug info: launch_one input arguments
+c
+c      if (.true.) then 
+c         write(0,*) 'LAUNCH_ONE CALLED:',imp,idstart,iwstart,rst,zst,
+c     >                   riz,ziz,temi,neuttype
+c         write(0,*) 'LAUNCH_ONE ARGS  :',
+c     >                   IMP,RST,ZST,RIZ,ZIZ,idstart,iwstart,
+c     >                   rc,temi,
+c     >                   cisti,sputy,
+c     >                   SSTRUK,MTCSTRUK,SMAIN,SEXIT,
+c     >                   SATIZ,SNEUT,SWALLN,MTCWALLN,SCENT,STMAX,
+c     >                   SEED,NRAND,
+c     >                   NEUTIM,SFAIL,neuttype,vout,vrec,RECLOSS
+c         write(6,*) 'LAUNCH_ONE CALLED:',imp,idstart,iwstart,rst,zst,
+c     >                   riz,ziz,temi,neuttype
+c         write(6,*) 'LAUNCH_ONE ARGS  :',
+c     >                   IMP,RST,ZST,RIZ,ZIZ,idstart,iwstart,
+c     >                   rc,temi,
+c     >                   cisti,sputy,
+c     >                   SSTRUK,MTCSTRUK,SMAIN,SEXIT,
+c     >                   SATIZ,SNEUT,SWALLN,MTCWALLN,SCENT,STMAX,
+c     >                   SEED,NRAND,
+c     >                   NEUTIM,SFAIL,neuttype,vout,vrec,RECLOSS
+c      endif
+c
+c     jdemod
+c     Calculate indi - index of wall segment closest to particle initial location.       
+c
+      min_dist = HI
+      DO in = 1, wallpts
+        dist = (wallpt(in,1) - r)**2 + (wallpt(in,2) - z)**2
+        IF (dist.LT.min_dist) THEN
+          min_dist = dist
+          indi   = in
+        ENDIF
+      ENDDO               
+c
 c     Total number of neutral timesteps that the particle has been in 
 c     existence = cistntot
 c
 c     IPP/08 Krieger - initialized variable IT to avoid runtime error
 c     in write statment further down
+c      
+      
       it = 0
 c slmod begin
 c...  Initialization:
@@ -227,8 +267,6 @@ c     NEUTTYPE = 7               use VEL/ANG flag 3
 C----------------------------------------------------------------------
 c
 c
-
-
 c     
 C     V/A flag 8 - isotropic - could be going any direction in 2-D 
 c     
@@ -325,7 +363,14 @@ C
 C     
       CALL GA15A(PCNT,1,WORK,4*MAXPTS,INDWORK,MAXPTS,
      >           RW,ZW,TDUM,XDUM,YDUM,6)
-C     
+
+C
+      CALL GA15B(R,Z,RESULT,PCNT,1,WORK,4*MAXPTS,
+     >             INDWORK,MAXPTS,RW,ZW,TDUM,XDUM,YDUM,6)
+      if (result.lt.0.0) then
+         write(6,*) 'Recombined particle is outside wall definition:',
+     >              result,r,z
+      endif
 C     
 C---------------------------------------------------------------------
 C  ITERATE AROUND MOTION FOR EACH TIMESTEP UNTIL IONISATION OCCURS.
@@ -400,7 +445,8 @@ C
      >             INDWORK,MAXPTS,RW,ZW,TDUM,XDUM,YDUM,6)
 
 c slmod begin
-c        write(6,*) '  debug: result',result,first_track
+c        write(6,*) '  debug: result',result,first_track,griderr,r,z,
+c     >                rold,zold,xvelf,yvelf,scale
 
         IF (first_step.AND.result.LT.0.0) THEN
 c...      The neutral particle has taken one step and is already outside the computational 
@@ -440,20 +486,24 @@ c           step, and reset the position to R,ZOLD from the same point:
             z = zold
           ENDIF
             
-c         Record an error and lose the particle of the above remedies are not working:
+c         Record an error and lose the particle if the above remedies are not working:
           IF ((     (first_track).AND.scale.LT.0.1    ).OR.
      >        (.NOT.(first_track).AND.scale.LT.0.00001)) THEN 
               write(0,'(a)') 'NEUTONE: ERROR: UNABLE TO '//
      >                       ' GENERATE A VALID LAUNCH'
               write(6,'(a)') 'NEUTONE: ERROR: UNABLE TO '//
      >                       ' GENERATE A VALID LAUNCH'
-              write(6,'(a,3i6,4g12.5)') 
-     >          'DATA:',ik,ir,indi,rnew,znew,xvelf,yvelf    
-              write(6,'(a,5i6)') 
+              write(6,'(a,3i10,6g14.8)') 
+     >          'DATA:',ik,ir,indi,r,z,rold,zold,xvelf,yvelf    
+              write(6,'(a,5i10)') 
      >          'DATA:',wlwall1,wlwall2,wltrap1,wltrap2,wallpts
-              write(6,*) 
-     >          'DATA:',(id,':',wallpt(indi,id),',',id=1,13)
-
+              if (indi.ge.1.and.indi.le.wallpts) then 
+                 write(6,*) 
+     >             'DATA:',(id,':',wallpt(indi,id),',',id=1,13)
+              else
+                 write(6,*) 'Indi: out of range:',indi
+              endif
+                 
               if (aggressive) then
 
 c               Find segment closest to current position and re-launch from   *** PUT IN A SEPARATE ROUTINE ***
@@ -483,17 +533,15 @@ c                  stop
                 first_step = .TRUE.
                 scale = 1.0
                 CALL WN('LAUNCH_ONE','Attempting forced re-launch 3')
-                WRITE(0,'(a,i8,10(1x,g12.5))') 'DBG3 MIN_IN = ',min_in,
+                WRITE(0,'(a,i8,10(1x,g14.8))') 'DBG3 MIN_IN = ',min_in,
      .                     vin,angle,
      .                     r,z,xvelf,yvelf
-                WRITE(6,'(a,i8,10(1x,g12.5))') 'DBG3 MIN_IN = ',min_in,
+                WRITE(6,'(a,i8,10(1x,g14.8))') 'DBG3 MIN_IN = ',min_in,
      .                     vin,angle,
      .                     r,z,xvelf,yvelf
                 WRITE (6,9003) IPROD,CIST,IK,IR,idstart,0,R,Z,K,
      >            VIN,TEMN,SPUTY,ANGLE*RADDEG,IT,
      >            'FORCED RE-LAUNCH 3 debug:'
-
-
 
                 GOTO 200
 
@@ -501,15 +549,17 @@ c                  stop
 
               SSTRUK = SSTRUK + SPUTY
 	      ! Add to deposition.
-              IF (WALLPT(INDI,18).EQ.0) THEN
-                WRITE(0,*) 'ERROR: WALLPT(INDI,18).EQ.0 in '//
+              if (indi.ge.1.and.indi.le.wallpts) then 
+                IF (WALLPT(INDI,18).EQ.0) THEN
+                  WRITE(0,*) 'ERROR: WALLPT(INDI,18).EQ.0 in '//
      >                     'NEUTONE.f when dropping trapped neuts'
-                WRITE(6,*) 'ERROR: WALLPT(INDI,18).EQ.0 in '//
+                  WRITE(6,*) 'ERROR: WALLPT(INDI,18).EQ.0 in '//
      >                     'NEUTONE.f when dropping trapped neuts'
-              ELSE
-                NEROS (INT (wallpt (INDI,18)),1) = 
+                ELSE
+                  NEROS (INT (wallpt (INDI,18)),1) = 
      >                     NEROS (INT (wallpt (INDI,18)),1) + SPUTY
-              ENDIF
+                ENDIF
+              endif
               if (mtccnt.gt.0) then 
                  MTCSTRUK = MTCSTRUK + SPUTY
               endif
@@ -1007,7 +1057,8 @@ c
 c            jdemod - modify target detection to use wallpt(indi,18)
 c                     for all grids
 c
-            if (wallpt(indi,18).ne.0.0) then 
+            if (indi.ge.1.and.indi.le.wallpts.and.
+     >          wallpt(indi,18).ne.0.0) then 
 c
 c            IF ((GRDNMOD.NE.0.AND.WALLPT(INDI,18).NE.0.0).OR.
 c     >          (GRDNMOD.EQ.0.AND.
@@ -1127,23 +1178,29 @@ c              Record particles with invalid ID's in total
 c
                if (indi.lt.1.or.indi.gt.wallpts) then 
                   WALLSN(maxpts+1) = WALLSN(maxpts+1) + SPUTY
-c slmod begin
-                  wdn(iwstart,wallpts+1)%n = 
-     .              wdn(iwstart,wallpts+1)%n + sputy
+
+                  if (iwstart.ge.1.and.iwstart.le.wallpts) then  
+c
+c                 jdemod - move this inside the if statement for iwstart                     
+c     slmod begin
+                     wdn(iwstart,wallpts+1)%n = 
+     .                    wdn(iwstart,wallpts+1)%n + sputy
 c slmod end
 c
-                  if (iwstart.ge.1.and.iwstart.le.wallpts) then  
                      wtdep(iwstart,maxpts+1,2) = 
      >                       wtdep(iwstart,maxpts+1,2) +sputy
                   endif
 c
                else
                   WALLSN(INDI) = WALLSN(INDI) + SPUTY
+                  if (iwstart.ge.1.and.iwstart.le.wallpts) then  
+
+C                    jdemod - move inside iwstart validity test                     
 c slmod begin
-                  wdn(iwstart,indi)%n = wdn(iwstart,indi)%n + sputy
+                     wdn(iwstart,indi)%n = wdn(iwstart,indi)%n + sputy
 c slmod end
 c
-                  if (iwstart.ge.1.and.iwstart.le.wallpts) then  
+
                      wtdep(iwstart,indi,2) = 
      >                       wtdep(iwstart,indi,2) +sputy
                   endif
@@ -1561,9 +1618,13 @@ c slmod begin
      >     VIN,TEMN,SPUTY,ANGLE*RADDEG,IT,FATE(IFATE)
        ENDIF
 c
-c       WRITE (6,9003) iprod,CIST,IK,IR,0,0,R,Z,K,
+c
+c      jdemod - debug info
+c       if (.true.) then 
+c          WRITE (6,9003) iprod,CIST,IK,IR,0,0,R,Z,K,
 c     >     VIN,TEMN,SPUTY,ANGLE*RADDEG,IT,FATE(IFATE)
-c slmod end
+c       endif 
+c     slmod end
 c
 c     Set return code to ifate
 c

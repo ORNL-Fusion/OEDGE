@@ -508,6 +508,8 @@ c
 c        At the present time only certain bombarding and target materials are supported - if an
 c        unsupported combination is specified then the data defaults to '96 
 c
+c        Note: This code expects matp=8 is Neon - but is inside sputter option 6
+c         
          if (eckstein2007_data_available) then 
 
             yield = yield_2007(matp,matt,energy) * flux_frac
@@ -554,7 +556,12 @@ c
           if (cion.eq.6) then
             matp7 = 5
           elseif (cion.eq.14) then
-            matp7 = 8
+             ! This sets matp7 to 8 - which is then used internally to represent Si in the silicon carbide
+             ! yield code. In the Eckstein_2007 yield code, matp=8 is used to represent Neon. Since matp7
+             ! is local to this code only, the choice of parameter is unlikely to cause an issue but the
+             ! use of the same value of matp in different parts of the code for different species is a 
+             ! possible future issue to keep in mind. Especially if updating the Eckstein code for SiC.
+             matp7 = 8
           endif
         else
           flag_self = .false.

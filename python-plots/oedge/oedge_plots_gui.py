@@ -11,7 +11,7 @@ plot_opts = ['B Ratio', 'E Radial', 'E Poloidal', 'ExB Poloidal', 'ExB Radial',
              'Force - FE', 'Force - FeG', 'Impurity Density',
              'Impurity Density - Charge', 'Impurity Ionization', 'Density',
              'Rings', 'S Coordinate', 'Electron Temperature',
-             'Area of Cells', 'Ion Temperature', 'Psin']
+             'Area of Cells', 'Ion Temperature', 'Psin', 'Grid']
 plot_opts_cp = ['R-Rsep OMP vs. Flux - Midplane', 'R-Rsep OMP vs. Flux - Crown']
 fake_opts = ['Mach', 'Te', 'ne', 'Velocity', 'nz', 'L ITF', 'L OTF']
 
@@ -804,6 +804,11 @@ class Window(tk.Frame):
                          'vmin'      : 1.0,
                          'lut'       : 10}
 
+        elif self.current_option.get() == 'Grid':
+            plot_args = {'own_data'   : None,
+                         'cbar_label' : None,
+                         'show_grid'  : True}   
+            
         else:
             self.add_message('Plot option not found.\n')
 

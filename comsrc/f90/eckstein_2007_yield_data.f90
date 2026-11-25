@@ -355,8 +355,29 @@ module eckstein_2007_yield_data
        ' "ARGON"         ',' "OXYGEN"        ',' "CHLORINE"      ',&
        ' "NITROGEN"      ' /)                                     
 
-! slmod begin
+!  character*18 ::  TARMAT(25) = (/&
+!     &  ' ALUMINIUM       ',' BERYLLIUM       ',' COPPER          ',&
+!     &  ' GRAPHITE        ',' TITANIUM        ',' IRON            ',&
+!     &  ' NICKEL          ',' MOLYBDENUM      ',' TUNGSTEN        ',&
+!     &  ' BORON           ',' TITANIUM CARBIDE',' SILICON CARBIDE ',&
+!     &  ' "DEUTERIUM"     ',' "HELIUM"        ',' "NEON"          ',&
+!     &  ' "ARGON"         ',' "OXYGEN"        ',' "CHLORINE"      ',&
+!     &  ' "NITROGEN"      ',' CARBON (SiC)    ',' SILICON (SiC)   ',&
+!     &  ' TITANIUM (TiB2) ',' BORON (TiB2)    ',' ZIRCONIUM (ZrB2)',&
+!     &  ' BORON (ZrB2)    '/)
+  
+! 
+  ! jdemod Inside the Eckstein module matp=8 represents Neon. This value was repurposed in the SiC code to
+  ! represent Si. Since these are separate sputter options the reuse should not be an issue but is something to
+  ! be aware of ...
+  
+  ! slmod begin
   CHARACTER*6  :: PLAMAT(8) = (/ ' H    ',' D    ',' T    ',' HE4  ',' C    ',' SELF ',' O    ',' Ne   '  /)
+
+!  character*6 ::  PLAMAT(8) = (/&
+!     &  ' H    ',' D    ',' T    ',' HE4  ',' C    ',' SELF ',' O    ',&
+!     &  ' Si   '/)
+
 !
 !  CHARACTER*6  :: PLAMAT(7) = (/ ' H    ',' D    ',' T    ',' HE4  ',' C    ',' SELF ',' O    ',/)
 ! slmod end
